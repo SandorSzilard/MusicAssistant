@@ -44,7 +44,7 @@ test('all translation files contain the complete English key structure', () => {
     );
     if (language !== 'en') {
       for (const [key, value] of Object.entries(localeLeaves)) {
-        assert.equal(value, '*not translated*', `${language}.json translation ${key} should remain a placeholder`);
+        assert.notEqual(value, '*not translated*', `${language}.json translation ${key} must not remain a placeholder`);
       }
     }
   }
