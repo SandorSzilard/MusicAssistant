@@ -24,6 +24,7 @@ export class LiveStateService {
   readonly recoveryDialog = signal<{
     title: string;
     message: string;
+    messageParams?: Record<string, string>;
     entry: PlaylistEntry | null;
     kind: 'missing' | 'invalid' | 'info';
   } | null>(null);
@@ -39,8 +40,9 @@ export class LiveStateService {
     const songId = this.currentEntry()?.songId;
     return songId ? this.library.songs().find((song) => song.id === songId) ?? null : null;
   });
+  readonly nextEntry = computed(() => this.playlist().entries[this.liveCurrentIndex() + 1] ?? null);
   readonly nextSong = computed(() => {
-    const nextEntry = this.playlist().entries[this.liveCurrentIndex() + 1];
+    const nextEntry = this.nextEntry();
     return nextEntry ? this.library.songs().find((song) => song.id === nextEntry.songId) ?? null : null;
   });
   readonly loudnessTargetLufs = computed(() => {

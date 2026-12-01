@@ -800,6 +800,16 @@
   background: #213140;
 }
 
+.chord-context-menu button:disabled {
+  color: #607182;
+  cursor: default;
+  opacity: 0.55;
+}
+
+.chord-context-menu button:disabled:hover {
+  background: transparent;
+}
+
 .song-section-pending {
   position: absolute;
   z-index: 11;

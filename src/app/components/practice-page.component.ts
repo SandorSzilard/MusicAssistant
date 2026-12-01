@@ -13,11 +13,13 @@ import { RegionalAnalysisMode, RegionalAnalysisService } from '../services/regio
 import { SidecarService } from '../services/sidecar.service';
 import { clampTranspose, displaySongKey, formatTime, inverseTransposeChord, transposeChord } from '../utils/music.util';
 import { formatMidiBytes } from '../utils/midi.util';
+import { canMergeChord, canSplitChordAtPlayhead, mergeChord, splitChordAtPlayhead } from '../utils/chord-edit.util';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-practice-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './practice-page.component.html',
   styleUrl: './practice-page.component.css'
 })
@@ -138,6 +140,13 @@ export class PracticePageComponent {
   async restartPlayback(): Promise<void> { await this.playback.restartPlayback(); }
   setSpeed(value: number): void { this.playback.setSpeed(value); }
   effectiveBpm(song: Song): number | null { return this.playback.effectiveBpm(song); }
+  midiKindLabel(kind: MidiMessageKind): string {
+    return kind === 'program-change'
+      ? 'midi.programChange'
+      : kind === 'control-change'
+        ? 'midi.controlChange'
+        : 'midi.rawTest';
+  }
   setLoopSection(sectionId: string | null): void { this.playback.setLoopSection(sectionId); }
   seekByBeat(direction: -1 | 1): void { this.playback.seekByBeat(direction); }
   analyzeSong(song: Song): void { this.analysisOrchestrator.requestFullAnalysis(song); }
@@ -322,6 +331,85 @@ export class PracticePageComponent {
 
   closeChordContextMenu(): void {
     this.chordContextMenu.set(null);
+  }
+
+  canSplitChord(chordId: string): boolean {
+    const song = this.selectedSong();
+    return !!song && canSplitChordAtPlayhead(song, chordId, this.currentTime());
+  }
+
+  canMergeChord(chordId: string, direction: 'previous' | 'next'): boolean {
+    const song = this.selectedSong();
+    return !!song && canMergeChord(song, chordId, direction);
+  }
+
+  splitChordAtPlayhead(): void {
+    const menu = this.chordContextMenu();
+    const song = this.selectedSong();
+    if (!menu || !song) {
+      return;
+    }
+
+    const result = splitChordAtPlayhead(
+      song,
+      menu.chordId,
+      this.currentTime(),
+      `split-${Date.now()}`
+    );
+    this.closeChordContextMenu();
+
+    if (!result) {
+      this.status.set('Could not split chord: no valid internal beat boundary.');
+      return;
+    }
+
+    const updatedSong: Song = {
+      ...song,
+      chords: result.chords,
+      midiEvents: result.midiEvents
+    };
+    this.library.update(song.id, {
+      chords: result.chords,
+      midiEvents: result.midiEvents
+    });
+    void this.sidecars.save(updatedSong).catch((error) => {
+      console.error(`Automatic sidecar save failed for ${song.fileName}:`, error);
+      this.status.set(`Chord split, but sidecar save failed: ${this.errorMessage(error)}`);
+    });
+    this.status.set(`Chord split at beat ${result.splitBeatIndex + 1}.`);
+  }
+
+  mergeChord(direction: 'previous' | 'next'): void {
+    const menu = this.chordContextMenu();
+    const song = this.selectedSong();
+    if (!menu || !song) {
+      return;
+    }
+
+    const result = mergeChord(song, menu.chordId, direction);
+    this.closeChordContextMenu();
+
+    if (!result) {
+      this.status.set('Could not merge chord: no neighboring chord.');
+      return;
+    }
+
+    const updatedSong: Song = {
+      ...song,
+      chords: result.chords,
+      midiEvents: result.midiEvents
+    };
+    this.library.update(song.id, {
+      chords: result.chords,
+      midiEvents: result.midiEvents
+    });
+    void this.sidecars.save(updatedSong).catch((error) => {
+      console.error(`Automatic sidecar save failed for ${song.fileName}:`, error);
+      this.status.set(`Chords merged, but sidecar save failed: ${this.errorMessage(error)}`);
+    });
+    this.status.set(direction === 'previous'
+      ? 'Chord merged with previous chord.'
+      : 'Chord merged with next chord.');
   }
 
   editChordFromContextMenu(): void {
@@ -1293,7 +1381,7 @@ export class PracticePageComponent {
     const text = this.midiPasteInput().trim();
 
     if (!text) {
-      this.midiPasteError.set('Paste a MIDI event first.');
+      this.midiPasteError.set('practice.midiPasteFirst');
       return;
     }
 
@@ -1307,13 +1395,15 @@ export class PracticePageComponent {
       };
 
       if (parsed.kind !== 'program-change' && parsed.kind !== 'control-change' && parsed.kind !== 'raw') {
-        throw new Error('Unsupported MIDI event kind.');
+        this.midiPasteError.set('practice.midiPasteUnsupportedKind');
+        return;
       }
 
       const channel = Number(parsed.channel);
 
       if (!Number.isFinite(channel) || channel < 1 || channel > 16) {
-        throw new Error('Channel must be between 1 and 16.');
+        this.midiPasteError.set('practice.midiPasteChannelRange');
+        return;
       }
 
       this.midiEventKindInput.set(parsed.kind);
@@ -1333,7 +1423,8 @@ export class PracticePageComponent {
 
       if (parsed.kind === 'raw') {
         if (!Array.isArray(parsed.rawBytes) || !parsed.rawBytes.length) {
-          throw new Error('Raw MIDI requires rawBytes.');
+          this.midiPasteError.set('practice.midiPasteRawBytesRequired');
+          return;
         }
 
         this.midiEventRawBytesInput.set(parsed.rawBytes.map((value) => Math.max(0, Math.min(255, Math.round(Number(value))))));
@@ -1341,8 +1432,8 @@ export class PracticePageComponent {
 
       this.midiPasteError.set('');
       this.status.set('Pasted MIDI event applied.');
-    } catch (error) {
-      this.midiPasteError.set(error instanceof Error ? error.message : 'Invalid MIDI event.');
+    } catch {
+      this.midiPasteError.set('practice.midiPasteInvalid');
     }
   }
   private chordDisplayTime(song: Song, actualTime: number): number {

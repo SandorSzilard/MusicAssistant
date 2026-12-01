@@ -26,6 +26,13 @@ type SignalsmithNode = AudioNode & {
   stop(when?: number): void;
 };
 
+export class DspLoadSupersededError extends Error {
+  constructor() {
+    super('DSP audio load was superseded by a newer request.');
+    this.name = 'DspLoadSupersededError';
+  }
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -35,6 +42,8 @@ export class DspService {
   private audioContext: AudioContext | null = null;
   private stretch: SignalsmithNode | null = null;
   private outputGain: GainNode | null = null;
+  private loadedAssetUrl: string | null = null;
+  private loadGeneration = 0;
 
   private formantCompensationEnabled = false;
 
@@ -47,38 +56,58 @@ export class DspService {
   }
 
   async loadAudio(assetUrl: string): Promise<number> {
+    const generation = ++this.loadGeneration;
     await this.dispose();
 
-    const response = await fetch(assetUrl);
-    const arrayBuffer = await response.arrayBuffer();
+    let audioContext: AudioContext | null = null;
+    let stretch: SignalsmithNode | null = null;
+    let outputGain: GainNode | null = null;
 
-    this.audioContext = new AudioContext();
+    try {
+      this.assertCurrentLoad(generation);
 
-    const decoded = await this.audioContext.decodeAudioData(arrayBuffer.slice(0));
+      const response = await fetch(assetUrl);
+      this.assertCurrentLoad(generation);
+      const arrayBuffer = await response.arrayBuffer();
+      this.assertCurrentLoad(generation);
 
-    const stretch = (await SignalsmithStretch(this.audioContext)) as SignalsmithNode;
+      audioContext = new AudioContext();
+      const decoded = await audioContext.decodeAudioData(arrayBuffer.slice(0));
+      this.assertCurrentLoad(generation);
 
-    stretch.setUpdateInterval(1 / 60);
+      stretch = (await SignalsmithStretch(audioContext)) as SignalsmithNode;
+      this.assertCurrentLoad(generation);
+      stretch.setUpdateInterval(1 / 60);
 
-    const outputGain = this.audioContext.createGain();
-    outputGain.gain.value = 1;
+      outputGain = audioContext.createGain();
+      outputGain.gain.value = 1;
 
-    stretch.connect(outputGain);
-    outputGain.connect(this.audioContext.destination);
+      stretch.connect(outputGain);
+      outputGain.connect(audioContext.destination);
 
-    this.outputGain = outputGain;
+      const channels: Float32Array[] = [];
 
-    const channels: Float32Array[] = [];
+      for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
+        channels.push(new Float32Array(decoded.getChannelData(channel)));
+      }
 
-    for (let channel = 0; channel < decoded.numberOfChannels; channel++) {
-      channels.push(new Float32Array(decoded.getChannelData(channel)));
+      await stretch.addBuffers(channels);
+      this.assertCurrentLoad(generation);
+
+      this.audioContext = audioContext;
+      this.stretch = stretch;
+      this.outputGain = outputGain;
+      this.loadedAssetUrl = assetUrl;
+
+      return decoded.duration;
+    } catch (error) {
+      await this.disposeUncommitted(stretch, outputGain, audioContext);
+      throw error;
     }
+  }
 
-    await stretch.addBuffers(channels);
-
-    this.stretch = stretch;
-
-    return decoded.duration;
+  isLoadedAsset(assetUrl: string): boolean {
+    return this.loadedAssetUrl === assetUrl && this.stretch !== null;
   }
 
   async play(inputSeconds: number, rate: number, semitones: number): Promise<void> {
@@ -149,41 +178,62 @@ export class DspService {
   }
 
   async dispose(): Promise<void> {
-    if (this.stretch) {
+    const stretch = this.stretch;
+    const outputGain = this.outputGain;
+    const audioContext = this.audioContext;
+    this.stretch = null;
+    this.outputGain = null;
+    this.audioContext = null;
+    this.loadedAssetUrl = null;
+
+    await this.disposeUncommitted(stretch, outputGain, audioContext);
+  }
+
+  private assertCurrentLoad(generation: number): void {
+    if (generation !== this.loadGeneration) {
+      throw new DspLoadSupersededError();
+    }
+  }
+
+  private async disposeUncommitted(
+    stretch: SignalsmithNode | null,
+    outputGain: GainNode | null,
+    audioContext: AudioContext | null
+  ): Promise<void> {
+    if (stretch) {
       try {
-        this.stretch.stop();
+        stretch.stop();
       } catch {
-        // Nothing to do.
+        // The node may not have started.
       }
 
       try {
-        await this.stretch.dropBuffers();
+        await stretch.dropBuffers();
       } catch {
-        // Nothing to do.
+        // The node may already have released its buffers.
       }
 
-      this.stretch.disconnect();
-      this.stretch = null;
+      try {
+        stretch.disconnect();
+      } catch {
+        // The node may already be disconnected.
+      }
     }
 
-    if (this.outputGain) {
+    if (outputGain) {
       try {
-        this.outputGain.disconnect();
+        outputGain.disconnect();
       } catch {
-        // Nothing to do.
+        // The gain node may already be disconnected.
       }
-
-      this.outputGain = null;
     }
 
-    if (this.audioContext) {
+    if (audioContext && audioContext.state !== 'closed') {
       try {
-        await this.audioContext.close();
+        await audioContext.close();
       } catch {
-        // Nothing to do.
+        // The context may already be closed.
       }
-
-      this.audioContext = null;
     }
   }
 }

@@ -49,6 +49,8 @@ Signalsmith/Web Audio is the active playback/DSP path. Playback follows the oper
 
 Do not reintroduce a WebView output-device picker as if it were a complete playback-device solution.
 
+`DspService` owns one active audio source. Live synchronizes that source from its current playlist entry before starting or resuming; it does not preload another song into the active processor while the current song is playing.
+
 ## Analysis flow
 
 ```text

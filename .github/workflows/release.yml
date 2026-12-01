@@ -32,7 +32,7 @@ jobs:
       branch: ${{ steps.ref.outputs.branch }}
       base_sha: ${{ steps.ref.outputs.base_sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
           fetch-depth: 0
@@ -59,7 +59,7 @@ jobs:
           echo "base_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -124,7 +124,7 @@ jobs:
     outputs:
       sha: ${{ steps.commit.outputs.sha }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.validate.outputs.base_sha }}
           fetch-depth: 0
@@ -176,12 +176,12 @@ jobs:
             file: macOS-arm64.zip
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.dry_run == true && needs.validate.outputs.base_sha || needs['commit-version'].outputs.sha }}
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -208,7 +208,7 @@ jobs:
         run: npm run package:release -- --target ${{ matrix.target }}
 
       - name: Upload release artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: MusicAssistant-${{ needs.validate.outputs.version }}-${{ matrix.artifact }}
           path: dist/releases/MusicAssistant-${{ needs.validate.outputs.version }}-${{ matrix.file }}
@@ -222,13 +222,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs['commit-version'].outputs.sha }}
           fetch-depth: 0
 
       - name: Download all required platform artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           pattern: MusicAssistant-${{ needs.validate.outputs.version }}-*
           path: dist/releases

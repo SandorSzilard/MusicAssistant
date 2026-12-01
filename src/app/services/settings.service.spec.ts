@@ -35,6 +35,7 @@ describe('SettingsService', () => {
 
     await expect(service.load()).resolves.toEqual({
       schemaVersion: 1,
+      language: 'en',
       midi: {
         outputDevice: '',
         inputDevice: 'Input',
@@ -51,12 +52,14 @@ describe('SettingsService', () => {
     const service = TestBed.inject(SettingsService);
     await service.save({
       schemaVersion: 1,
+      language: 'en',
       midi: { outputDevice: 'Out', inputDevice: '', deviceTimingCompensationMs: {} },
       live: { loudnessMatchingEnabled: true }
     });
 
     expect(backend.saveText).toHaveBeenCalledWith('settings.json', JSON.stringify({
       schemaVersion: 1,
+      language: 'en',
       midi: { outputDevice: 'Out', inputDevice: '', deviceTimingCompensationMs: {} },
       live: { loudnessMatchingEnabled: true }
     }, null, 2));

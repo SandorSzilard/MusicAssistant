@@ -2,7 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Song, SongSection } from '../models/domain.models';
 import { formatTime } from '../utils/music.util';
 import { ApplicationStateService } from './application-state.service';
-import { DspService } from './dsp.service';
+import { DspLoadSupersededError, DspService } from './dsp.service';
 import { LibraryService } from './library.service';
 import { MidiDeviceService } from './midi-device.service';
 import { MidiScheduleCursor, MidiSchedulerService } from './midi-scheduler.service';
@@ -39,7 +39,7 @@ export class PracticePlaybackService {
   }
 
   async loadDspAudio(song: Song): Promise<void> {
-    if (!song.assetUrl) {
+    if (!song.assetUrl || this.applicationState.tab() !== 'practice') {
       return;
     }
 
@@ -47,11 +47,20 @@ export class PracticePlaybackService {
       this.dspAudioReady.set(false);
       this.applicationState.status.set('Loading DSP audio...');
       await this.dsp.loadAudio(song.assetUrl);
+
+      if (this.applicationState.tab() !== 'practice' || !this.dsp.isLoadedAsset(song.assetUrl)) {
+        return;
+      }
+
       this.dsp.setOutputGainDb(0);
       this.dspAudioReady.set(true);
       this.applicationState.status.set('DSP audio ready.');
       console.log('Signalsmith audio loaded:', song.fileName);
     } catch (error) {
+      if (error instanceof DspLoadSupersededError) {
+        return;
+      }
+
       this.dspAudioReady.set(false);
       console.error('Signalsmith load failed:', error);
       this.applicationState.status.set(`DSP load failed: ${this.errorMessage(error)}`);

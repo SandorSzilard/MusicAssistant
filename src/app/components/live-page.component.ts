@@ -2,7 +2,7 @@ import { CommonModule } from '@angular/common';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { Component, ElementRef, ViewChild, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ChordEvent, MidiEvent, PlaylistEntry, Song } from '../models/domain.models';
+import { ChordEvent, MidiEvent, MidiMessageKind, PlaylistEntry, Song } from '../models/domain.models';
 import { ApplicationStateService } from '../services/application-state.service';
 import { LivePlaybackService } from '../services/live-playback.service';
 import { LivePlaylistService } from '../services/live-playlist.service';
@@ -10,11 +10,12 @@ import { LiveStateService } from '../services/live-state.service';
 import { MidiDeviceService } from '../services/midi-device.service';
 import { PracticePlaybackService } from '../services/practice-playback.service';
 import { displaySongKey, transposeChord } from '../utils/music.util';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-live-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, DragDropModule],
+  imports: [CommonModule, FormsModule, DragDropModule, TranslatePipe],
   templateUrl: './live-page.component.html',
   styleUrl: './live-page.component.css'
 })
@@ -34,6 +35,7 @@ export class LivePageComponent {
   readonly playlistSongs = this.liveState.playlistSongs;
   readonly liveCurrentSong = this.liveState.currentSong;
   readonly liveNextSong = this.liveState.nextSong;
+  readonly liveNextEntry = this.liveState.nextEntry;
   readonly livePlaybackState = this.liveState.livePlaybackState;
   readonly liveCurrentTime = this.liveState.liveCurrentTime;
   readonly liveCountdownSeconds = this.liveState.liveCountdownSeconds;
@@ -73,6 +75,13 @@ export class LivePageComponent {
   setLiveLoudnessMatchingEnabled(enabled: boolean): void { this.livePlayback.setLoudnessMatchingEnabled(enabled); }
   selectSong(song: Song): void { this.practicePlayback.selectSong(song); }
   effectiveBpm(song: Song): number | null { return this.practicePlayback.effectiveBpm(song); }
+  midiKindLabel(kind: MidiMessageKind): string {
+    return kind === 'program-change'
+      ? 'midi.programChange'
+      : kind === 'control-change'
+        ? 'midi.controlChange'
+        : 'midi.rawTest';
+  }
   liveLoudnessGainDb(song: Song): number | null { return this.liveState.loudnessGainDb(song); }
   hasValidLoudness(song: Song): boolean { return this.liveState.hasValidLoudness(song); }
 

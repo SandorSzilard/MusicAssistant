@@ -760,11 +760,11 @@ export class AnalysisOrchestratorService {
     const value = this.sourceTuningInput();
 
     if (value == null || !Number.isFinite(value)) {
-      return 'Enter a source pitch.';
+      return 'practice.tuning.enterSourcePitch';
     }
 
     if (value < 400 || value > 480) {
-      return 'Source pitch must be between 400 and 480 Hz.';
+      return 'practice.tuning.sourcePitchRange';
     }
 
     return '';

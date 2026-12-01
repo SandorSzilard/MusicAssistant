@@ -72,6 +72,7 @@ anchorSeconds + (event.offsetMs + deviceTimingCompensationMs) / 1000
 3. Do not reintroduce double page/container scrollbars that were already fixed.
 4. MIDI labels/markers must not change chord cell width/timeline timing.
 5. Context-menu START/END operations use the current playhead position, not the mouse pixel/time where the menu was opened.
+6. Live playback audio must always come from the song represented by Live's current playlist entry; Practice's loaded DSP source must never leak into Live.
 
 ## Regional analysis
 

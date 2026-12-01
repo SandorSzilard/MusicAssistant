@@ -1,45 +1,66 @@
 <section class="page live-page">
   <div class="page-head live-page-head">
     <div>
-      <h1>Live</h1>
-      <p>Prepared playlist playback using saved song settings.</p>
+      <h1>{{ 'live.title' | translate }}</h1>
+      <p>{{ 'live.subtitle' | translate }}</p>
     </div>
 
     <div class="actions">
-      <button (click)="openLivePlaylist()">Open Set</button>
-      <button [disabled]="!playlist().entries.length" (click)="saveLivePlaylist()">Save Set</button>
-      <button class="primary" (click)="startLivePlaylist()">Start Live</button>
-      <button [disabled]="livePlaybackState() === 'ready'" (click)="stopLivePlayback()">Stop</button>
+      <button (click)="openLivePlaylist()">{{ 'live.openSet' | translate }}</button>
+      <button [disabled]="!playlist().entries.length" (click)="saveLivePlaylist()">{{ 'live.saveSet' | translate }}</button>
+      <button class="primary" (click)="startLivePlaylist()">{{ 'live.start' | translate }}</button>
+      <button [disabled]="livePlaybackState() === 'ready'" (click)="stopLivePlayback()">{{ 'live.stop' | translate }}</button>
     </div>
   </div>
 
   <div class="live-playback-status">
     <span>
-      State:
-      <strong>{{ livePlaybackState() }}</strong>
+      {{ 'live.statusState' | translate }}:
+      <strong>{{ ('live.state.' + livePlaybackState()) | translate }}</strong>
     </span>
 
-    @if (liveCurrentSong(); as song) {
-      <span>
-        Current:
+    <span>
+      {{ 'live.current' | translate }}:
+      @if (liveCurrentSong(); as song) {
         <strong>{{ song.fileName }}</strong>
-      </span>
-    }
+      } @else {
+        <strong>-</strong>
+      }
+    </span>
 
-    @if (liveNextSong(); as nextSong) {
-      <span>
-        Next:
-        <strong>{{ nextSong.fileName }}</strong>
-      </span>
-    }
+    <span>
+      {{ 'live.next' | translate }}:
+      <strong>
+        @if (liveNextSong(); as nextSong) {
+          {{ nextSong.fileName }}
+        } @else if (liveNextEntry(); as nextEntry) {
+          {{ nextEntry.fileName ?? '-' }}
+        } @else {
+          -
+        }
+      </strong>
+    </span>
 
     @if (liveCountdownSeconds() !== null) {
       <span class="live-countdown">
-        Next song in:
+        {{ 'live.nextSongIn' | translate }}:
         <strong>{{ liveCountdownSeconds() }}s</strong>
       </span>
     }
   </div>
+
+  @if (liveCurrentSong(); as liveSong) {
+    <div class="live-current-song-card">
+      <div>
+        <span class="live-current-song-label">{{ 'live.currentSong' | translate }}</span>
+        <strong class="live-current-song-title">{{ liveSong.fileName }}</strong>
+      </div>
+      <div class="live-current-song-key">
+        <span>{{ 'live.key' | translate }}</span>
+        <strong>{{ displaySongKey(liveSong.keyTonic, liveSong.keyMode, liveSong.transposeSemitones) }}</strong>
+      </div>
+    </div>
+  }
 
   @if (liveCurrentSong(); as liveSong) {
     <div class="live-performance-view">
@@ -65,13 +86,13 @@
 
         @if (liveSong.startSeconds != null && liveSong.durationSeconds) {
           <div class="song-boundary-marker start" [style.left.%]="(liveSong.startSeconds / liveSong.durationSeconds) * 100">
-            <span>START</span>
+            <span>{{ 'live.startMarker' | translate }}</span>
           </div>
         }
 
         @if (liveSong.endSeconds != null && liveSong.durationSeconds) {
           <div class="song-boundary-marker end" [style.left.%]="(liveSong.endSeconds / liveSong.durationSeconds) * 100">
-            <span>END</span>
+            <span>{{ 'live.endMarker' | translate }}</span>
           </div>
         }
 
@@ -85,7 +106,7 @@
           @for (chord of liveDisplayedChords(liveSong); track chord.id) {
             <div class="chord" [class.active]="liveCurrentChord(liveSong)?.id === chord.id" [style.flex-basis.px]="90 * (chord.spanBeats ?? 1)">
               <strong>{{ chord.displayed }}</strong>
-              <small>beats {{ chord.beatIndex + 1 }}–{{ chord.beatIndex + (chord.spanBeats ?? 1) }}</small>
+              <small>{{ 'practice.beats' | translate: { start: chord.beatIndex + 1, end: chord.beatIndex + (chord.spanBeats ?? 1) } }}</small>
             </div>
           }
         </div>
@@ -98,24 +119,24 @@
           @for (midi of liveSong.midiEvents; track midi.id) {
             <div class="live-midi-event" [style.left.px]="liveMidiEventLeftPx(liveSong, midi)">
               <span class="live-midi-dot"></span>
-              <strong>{{ midi.label || 'MIDI' }}</strong>
-              <small>{{ midi.kind }}</small>
+              <strong>{{ midi.label || ('live.midi' | translate) }}</strong>
+              <small>{{ midiKindLabel(midi.kind) | translate }}</small>
             </div>
           }
 
           @if (!liveSong.midiEvents.length) {
-            <div class="live-midi-empty">No MIDI events</div>
+            <div class="live-midi-empty">{{ 'live.noMidiEvents' | translate }}</div>
           }
         </div>
       </div>
 
-      <input class="timeline-scrollbar" type="range" min="0" [max]="liveSong.durationSeconds || 0" step="0.01" [value]="liveCurrentTime()" disabled aria-label="Live song position" />
+      <input class="timeline-scrollbar" type="range" min="0" [max]="liveSong.durationSeconds || 0" step="0.01" [value]="liveCurrentTime()" disabled [attr.aria-label]="'live.songPosition' | translate" />
     </div>
   }
 
   <div class="live-settings panel">
     <div class="live-setting-group">
-      <label>Pause between songs</label>
+      <label>{{ 'live.pauseBetweenSongs' | translate }}</label>
 
       <label class="count-in-switch">
         <input type="checkbox" [checked]="playlist().pauseBetweenSongsEnabled" (change)="setPlaylistPauseEnabled($any($event.target).checked)" />
@@ -125,7 +146,7 @@
     </div>
 
     <div class="live-setting-group">
-      <label>Pause duration</label>
+      <label>{{ 'live.pauseDuration' | translate }}</label>
 
       <div class="live-pause-duration">
         <input
@@ -138,22 +159,22 @@
           (ngModelChange)="setPlaylistPauseSeconds($event)"
         />
 
-        <span>seconds</span>
+        <span>{{ 'live.seconds' | translate }}</span>
       </div>
     </div>
 
     <div class="live-setting-group">
-      <label>Loudness target</label>
+      <label>{{ 'live.loudnessTarget' | translate }}</label>
 
       @if (liveLoudnessTargetLufs(); as target) {
         <strong>{{ target.toFixed(1) }} LUFS</strong>
       } @else {
-        <strong>No analyzed songs</strong>
+        <strong>{{ 'live.noAnalyzedSongs' | translate }}</strong>
       }
     </div>
 
     <div class="live-setting-group">
-      <label>Loudness matching</label>
+      <label>{{ 'live.loudnessMatching' | translate }}</label>
 
       <label class="count-in-switch">
         <input type="checkbox" [checked]="liveLoudnessMatchingEnabled()" (change)="setLiveLoudnessMatchingEnabled($any($event.target).checked)" />
@@ -165,11 +186,11 @@
 
   @if (!playlist().entries.length) {
     <div class="empty">
-      <h2>No songs in Live playlist</h2>
+      <h2>{{ 'live.noSongsTitle' | translate }}</h2>
 
-      <p>Add analyzed songs from the Library.</p>
+      <p>{{ 'live.noSongsText' | translate }}</p>
 
-      <button class="primary" (click)="tab.set('library')">Open Library</button>
+      <button class="primary" (click)="tab.set('library')">{{ 'live.openLibrary' | translate }}</button>
     </div>
   } @else {
     <div #livePlaylist class="live-playlist" cdkDropList cdkDropListOrientation="vertical" [cdkDropListData]="playlist().entries" (cdkDropListDropped)="reorderPlaylist($event)">
@@ -183,7 +204,7 @@
           (dblclick)="startLivePlaylistFrom(index)"
         >
           <div class="live-position">
-            <span class="live-drag-handle" cdkDragHandle title="Drag to reorder" aria-label="Drag to reorder"> ⋮⋮ </span>
+            <span class="live-drag-handle" cdkDragHandle [title]="'live.dragToReorder' | translate" [attr.aria-label]="'live.dragToReorder' | translate"> ⋮⋮ </span>
 
             <span>
               {{ index + 1 }}
@@ -192,48 +213,48 @@
 
           <div class="live-song-main">
             <strong>
-              {{ item.song?.fileName ?? item.entry.fileName ?? 'Missing song' }}
+              {{ item.song?.fileName ?? item.entry.fileName ?? ('live.missingSong' | translate) }}
             </strong>
 
             @if (item.song) {
               <div class="live-song-meta">
-                <span>BPM: {{ effectiveBpm(item.song)?.toFixed(effectiveBpm(item.song)! % 1 === 0 ? 0 : 1) }}</span>
-                <span>Transpose: {{ item.song.transposeSemitones > 0 ? '+' : '' }}{{ item.song.transposeSemitones }}</span>
-                <span>Key: {{ displaySongKey(item.song.keyTonic, item.song.keyMode, item.song.transposeSemitones) }}</span>
+                <span>{{ 'live.bpm' | translate }} {{ effectiveBpm(item.song)?.toFixed(effectiveBpm(item.song)! % 1 === 0 ? 0 : 1) }}</span>
+                <span>{{ 'live.transpose' | translate }} {{ item.song.transposeSemitones > 0 ? '+' : '' }}{{ item.song.transposeSemitones }}</span>
+                <span>{{ 'live.keyLabel' | translate }} {{ displaySongKey(item.song.keyTonic, item.song.keyMode, item.song.transposeSemitones) }}</span>
                 @if (hasValidLoudness(item.song)) {
-                  <span> LUFS: {{ item.song.loudnessLufs!.toFixed(1) }} </span>
+                  <span> {{ 'live.lufs' | translate }} {{ item.song.loudnessLufs!.toFixed(1) }} </span>
 
                   @if (liveLoudnessGainDb(item.song); as gainDb) {
-                    <span> Gain: {{ gainDb.toFixed(1) }} dB </span>
+                    <span> {{ 'live.gain' | translate }} {{ gainDb.toFixed(1) }} dB </span>
                   } @else if (liveLoudnessGainDb(item.song) === 0) {
-                    <span>Gain: 0.0 dB</span>
+                    <span>{{ 'live.gain' | translate }} {{ 'live.gainZero' | translate }}</span>
                   }
                 } @else {
-                  <span>LUFS: unavailable</span>
-                  <span>Gain: 0.0 dB</span>
+                  <span>{{ 'live.lufs' | translate }} {{ 'live.unavailable' | translate }}</span>
+                  <span>{{ 'live.gain' | translate }} {{ 'live.gainZero' | translate }}</span>
                 }
               </div>
             } @else {
               <div class="live-song-meta">
-                <span>Offline</span>
+                <span>{{ 'live.offline' | translate }}</span>
               </div>
             }
           </div>
 
           <div class="live-count-in">
-            <label>Count-in</label>
+            <label>{{ 'live.countIn' | translate }}</label>
 
             @if (item.song) {
               <strong>
-                {{ effectiveCountInEnabled(item.entry, item.song) ? effectiveCountInClicks(item.entry, item.song) : 'Off' }}
+                {{ effectiveCountInEnabled(item.entry, item.song) ? effectiveCountInClicks(item.entry, item.song) : ('common.off' | translate) }}
               </strong>
             } @else {
-              <strong>Offline</strong>
+              <strong>{{ 'live.offline' | translate }}</strong>
             }
           </div>
 
           <div class="live-pause-after">
-            <label>Pause after</label>
+            <label>{{ 'live.pauseAfter' | translate }}</label>
 
             <div class="live-pause-after-control">
               <label class="count-in-switch">
@@ -251,7 +272,7 @@
                 @if (playlist().pauseBetweenSongsEnabled && (item.entry.pauseAfterEnabled ?? true)) {
                   {{ effectivePauseSeconds(item.entry) }}s
                 } @else {
-                  Off
+                  {{ 'common.off' | translate }}
                 }
               </span>
             </div>
@@ -259,12 +280,12 @@
 
           <div class="live-row-actions" (dblclick)="$event.stopPropagation()">
             @if (item.song) {
-              <button (click)="selectSong(item.song)">Practice</button>
+              <button (click)="selectSong(item.song)">{{ 'live.practice' | translate }}</button>
             } @else {
-              <button (click)="locateOfflinePlaylistSong(item.entry)">Locate…</button>
+              <button (click)="locateOfflinePlaylistSong(item.entry)">{{ 'live.locate' | translate }}</button>
             }
 
-            <button (click)="removeSongFromPlaylist(item.entry.id)">Remove</button>
+            <button (click)="removeSongFromPlaylist(item.entry.id)">{{ 'live.remove' | translate }}</button>
           </div>
         </div>
       }
@@ -275,14 +296,14 @@
 @if (recoveryDialog(); as dialog) {
   <div class="tuning-choice-backdrop">
     <div class="tuning-choice-dialog">
-      <div class="tuning-choice-title">{{ dialog.title }}</div>
-      <p>{{ dialog.message }}</p>
+      <div class="tuning-choice-title">{{ dialog.title | translate }}</div>
+      <p>{{ dialog.message | translate: dialog.messageParams }}</p>
       <div class="tuning-choice-actions">
         @if (dialog.kind === 'missing' && dialog.entry) {
-          <button (click)="closeRecoveryDialog(); locateOfflinePlaylistSong(dialog.entry)">Locate file</button>
-          <button (click)="searchFolderForOfflineSong(dialog.entry)">Search folder</button>
+          <button (click)="closeRecoveryDialog(); locateOfflinePlaylistSong(dialog.entry)">{{ 'live.locateFile' | translate }}</button>
+          <button (click)="searchFolderForOfflineSong(dialog.entry)">{{ 'live.searchFolder' | translate }}</button>
         }
-        <button class="primary" (click)="closeRecoveryDialog()">Close</button>
+        <button class="primary" (click)="closeRecoveryDialog()">{{ 'live.closeDialog' | translate }}</button>
       </div>
     </div>
   </div>

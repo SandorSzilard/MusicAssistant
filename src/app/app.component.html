@@ -1,16 +1,15 @@
 <div class="shell">
   <header class="topbar">
     <div>
-      <div class="brand">Music Assistant</div>
-      <div class="subtitle">offline musician practice & live helper</div>
+      <div class="brand">{{ 'brand.name' | translate }}</div>
+      <div class="subtitle">{{ 'brand.subtitle' | translate }}</div>
     </div>
     <div class="status-area">
-      <button type="button" class="shortcut-help-button" (click)="openShortcutHelp()" title="Keyboard shortcuts" aria-label="Open keyboard shortcuts">?</button>
+      <button type="button" class="shortcut-help-button" (click)="openShortcutHelp()" [title]="'app.keyboardShortcuts' | translate" [attr.aria-label]="'app.openKeyboardShortcuts' | translate">?</button>
       <span class="pill" [class.ok]="backend.nativeAvailable">{{
         backend.nativeAvailable
-          ? 'Desktop backend'
-          : 'Browser
-        preview'
+          ? ('app.desktopBackend' | translate)
+          : ('common.browserPreview' | translate)
       }}</span>
       <span class="muted">{{ health()?.version ?? '...' }}</span>
     </div>
@@ -19,7 +18,7 @@
   <nav class="tabs">
     @for (item of ['library', 'practice', 'live', 'midi', 'settings']; track item) {
       <button [class.active]="tab() === item" (click)="changeTab($any(item))">
-        {{ item | titlecase }}
+        {{ ('tabs.' + item) | translate }}
       </button>
     }
   </nav>
@@ -69,99 +68,99 @@
       <div class="shortcut-help-dialog" (click)="$event.stopPropagation()">
         <div class="shortcut-help-header">
           <div>
-            <h2>Keyboard shortcuts</h2>
-            <p>Practice and Live performance controls</p>
+            <h2>{{ 'shortcuts.title' | translate }}</h2>
+            <p>{{ 'shortcuts.description' | translate }}</p>
           </div>
 
-          <button type="button" class="shortcut-help-close" (click)="closeShortcutHelp()" aria-label="Close keyboard shortcuts">×</button>
+          <button type="button" class="shortcut-help-close" (click)="closeShortcutHelp()" [attr.aria-label]="'app.closeKeyboardShortcuts' | translate">×</button>
         </div>
 
         <div class="shortcut-help-columns">
           <section>
-            <h3>Practice</h3>
+            <h3>{{ 'shortcuts.practice' | translate }}</h3>
 
             <div class="shortcut-help-row">
               <kbd>Space</kbd>
-              <span>Play / Pause</span>
+              <span>{{ 'shortcuts.playPause' | translate }}</span>
             </div>
 
             <div class="shortcut-help-row">
               <kbd>←</kbd>
-              <span>Previous beat / chord</span>
+              <span>{{ 'shortcuts.previousBeatChord' | translate }}</span>
             </div>
 
             <div class="shortcut-help-row">
               <kbd>→</kbd>
-              <span>Next beat / chord</span>
+              <span>{{ 'shortcuts.nextBeatChord' | translate }}</span>
             </div>
 
             <div class="shortcut-help-row">
               <kbd>Enter</kbd>
-              <span>Stop</span>
+              <span>{{ 'shortcuts.stop' | translate }}</span>
             </div>
 
             <div class="shortcut-help-row">
               <kbd>R</kbd>
-              <span>Restart from song start</span>
+              <span>{{ 'shortcuts.restartFromStart' | translate }}</span>
             </div>
 
             <div class="shortcut-help-row">
               <kbd>C</kbd>
-              <span>Toggle count-in</span>
+              <span>{{ 'shortcuts.toggleCountIn' | translate }}</span>
             </div>
 
             <div class="shortcut-help-row">
               <kbd>[</kbd>
-              <span>Decrease speed by 5%</span>
+              <span>{{ 'shortcuts.decreaseSpeed' | translate }}</span>
             </div>
 
             <div class="shortcut-help-row">
               <kbd>]</kbd>
-              <span>Increase speed by 5%</span>
+              <span>{{ 'shortcuts.increaseSpeed' | translate }}</span>
             </div>
           </section>
 
           <section>
-            <h3>Live</h3>
+            <h3>{{ 'shortcuts.live' | translate }}</h3>
 
             <div class="shortcut-help-row">
               <kbd>Space</kbd>
-              <span>Play / Pause</span>
+              <span>{{ 'shortcuts.playPause' | translate }}</span>
             </div>
 
             <div class="shortcut-help-row">
               <kbd>←</kbd>
-              <span>Previous beat / chord</span>
+              <span>{{ 'shortcuts.previousBeatChord' | translate }}</span>
             </div>
 
             <div class="shortcut-help-row">
               <kbd>→</kbd>
-              <span>Next beat / chord</span>
+              <span>{{ 'shortcuts.nextBeatChord' | translate }}</span>
             </div>
 
             <div class="shortcut-help-row">
               <kbd>Enter</kbd>
-              <span>Stop Live playback</span>
+              <span>{{ 'shortcuts.stopLive' | translate }}</span>
             </div>
 
             <div class="shortcut-help-row">
               <kbd>R</kbd>
-              <span>Restart current song</span>
+              <span>{{ 'shortcuts.restartCurrentSong' | translate }}</span>
             </div>
           </section>
         </div>
 
         <div class="shortcut-help-footer">
-          <span> Press <kbd>?</kbd> to open or close this window. </span>
+          <span>{{ 'shortcuts.openCloseHelp' | translate }}</span>
 
-          <span> Press <kbd>Esc</kbd> to close. </span>
+          <span>{{ 'shortcuts.closeHelp' | translate }}</span>
         </div>
       </div>
     </div>
   }
 
   <footer>
-    <span>{{ status() }}</span
-    ><span>Music Assistant v{{ health()?.version ?? '...' }}</span>
+    <span>{{ status() | appStatus }}</span
+    ><span>{{ 'app.footerVersion' | translate: { version: health()?.version ?? '...' } }}</span>
   </footer>
 </div>

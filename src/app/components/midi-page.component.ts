@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { MidiMessageKind } from '../models/domain.models';
 import { decodeMidiMessage, formatMidiBytes, formatMidiInputTime } from '../utils/midi.util';
 import { MidiDeviceService } from '../services/midi-device.service';
+import { TranslatePipe } from '@ngx-translate/core';
 
 @Component({
   selector: 'app-midi-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './midi-page.component.html',
   styleUrl: './midi-page.component.css'
 })

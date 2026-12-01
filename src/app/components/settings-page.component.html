@@ -1,13 +1,13 @@
 <section class="page settings-page">
   <div class="page-head">
     <div>
-      <h1>Settings</h1>
-      <p>Application preferences and hardware configuration.</p>
+      <h1>{{ 'settings.title' | translate }}</h1>
+      <p>{{ 'settings.description' | translate }}</p>
     </div>
 
     <div class="settings-header-actions">
-      <button (click)="refreshDevices.emit()">Refresh devices</button>
-      <button type="button" (click)="openShortcutHelp.emit()" title="Keyboard shortcuts">Shortcuts / Help</button>
+      <button (click)="refreshDevices.emit()">{{ 'settings.refreshDevices' | translate }}</button>
+      <button type="button" (click)="openShortcutHelp.emit()" [title]="'app.keyboardShortcuts' | translate">{{ 'settings.shortcutsHelp' | translate }}</button>
     </div>
   </div>
 
@@ -15,55 +15,82 @@
     <section class="settings-card">
       <div class="settings-card-header">
         <div>
-          <h2>Audio</h2>
-          <p>Playback output used by Music Assistant.</p>
+          <h2>{{ 'settings.language' | translate }}</h2>
+          <p>{{ 'settings.languageDescription' | translate }}</p>
         </div>
       </div>
 
       <div class="settings-row">
         <div>
-          <strong>Output device</strong>
-          <p>Music Assistant uses the Windows default audio output device.</p>
+          <strong>{{ 'settings.interfaceLanguage' | translate }}</strong>
         </div>
 
-        <span class="settings-value">System default</span>
+        <select
+          [ngModel]="currentLanguage()"
+          (ngModelChange)="setLanguage($event)"
+          [attr.aria-label]="'settings.interfaceLanguage' | translate"
+        >
+          @for (language of supportedLanguages; track language) {
+            <option [value]="language">
+              {{ language === 'en' ? ('settings.english' | translate) : language === 'de' ? ('settings.german' | translate) : language === 'hu' ? ('settings.hungarian' | translate) : ('settings.romanian' | translate) }}
+            </option>
+          }
+        </select>
       </div>
-
-      <div class="settings-note">Change the playback device from Windows Sound settings.</div>
     </section>
 
     <section class="settings-card">
       <div class="settings-card-header">
         <div>
-          <h2>MIDI</h2>
-          <p>Devices used for MIDI events during Practice and Live playback.</p>
+          <h2>{{ 'settings.audio' | translate }}</h2>
+          <p>{{ 'settings.audioDescription' | translate }}</p>
         </div>
-
-        <button type="button" (click)="openMidiSettings.emit()">Open MIDI settings</button>
       </div>
 
       <div class="settings-row">
         <div>
-          <strong>Output</strong>
-          <p>Current MIDI output device.</p>
+          <strong>{{ 'settings.outputDevice' | translate }}</strong>
+          <p>{{ 'settings.audioDeviceDescription' | translate }}</p>
         </div>
 
-        <span class="settings-value">{{ activeMidiDevice || 'None' }}</span>
+        <span class="settings-value">{{ 'settings.systemDefault' | translate }}</span>
+      </div>
+
+      <div class="settings-note">{{ 'settings.audioSettingsHint' | translate }}</div>
+    </section>
+
+    <section class="settings-card">
+      <div class="settings-card-header">
+        <div>
+          <h2>{{ 'settings.midi' | translate }}</h2>
+          <p>{{ 'settings.midiDescription' | translate }}</p>
+        </div>
+
+        <button type="button" (click)="openMidiSettings.emit()">{{ 'settings.openMidiSettings' | translate }}</button>
       </div>
 
       <div class="settings-row">
         <div>
-          <strong>Input</strong>
-          <p>Current MIDI input device.</p>
+          <strong>{{ 'settings.output' | translate }}</strong>
+          <p>{{ 'settings.currentMidiOutput' | translate }}</p>
         </div>
 
-        <span class="settings-value">{{ activeMidiInputDevice || 'None' }}</span>
+        <span class="settings-value">{{ activeMidiDevice || ('common.none' | translate) }}</span>
       </div>
 
       <div class="settings-row">
         <div>
-          <strong>Timing compensation</strong>
-          <p>Global offset for the active MIDI output device.</p>
+          <strong>{{ 'settings.input' | translate }}</strong>
+          <p>{{ 'settings.currentMidiInput' | translate }}</p>
+        </div>
+
+        <span class="settings-value">{{ activeMidiInputDevice || ('common.none' | translate) }}</span>
+      </div>
+
+      <div class="settings-row">
+        <div>
+          <strong>{{ 'settings.timingCompensation' | translate }}</strong>
+          <p>{{ 'settings.globalMidiOffset' | translate }}</p>
         </div>
 
         <span class="settings-value">
@@ -79,15 +106,15 @@
     <section class="settings-card">
       <div class="settings-card-header">
         <div>
-          <h2>Live</h2>
-          <p>Defaults used during Live playlist playback.</p>
+          <h2>{{ 'settings.live' | translate }}</h2>
+          <p>{{ 'settings.liveDescription' | translate }}</p>
         </div>
       </div>
 
       <div class="settings-row">
         <div>
-          <strong>Loudness matching</strong>
-          <p>Match playlist songs down to the quietest analyzed song.</p>
+          <strong>{{ 'settings.loudnessMatching' | translate }}</strong>
+          <p>{{ 'settings.loudnessDescription' | translate }}</p>
         </div>
 
         <label class="count-in-switch">
@@ -100,41 +127,41 @@
     <section class="settings-card">
       <div class="settings-card-header">
         <div>
-          <h2>Help</h2>
-          <p>Keyboard controls and usage shortcuts.</p>
+          <h2>{{ 'settings.help' | translate }}</h2>
+          <p>{{ 'settings.helpDescription' | translate }}</p>
         </div>
 
-        <button type="button" (click)="openShortcutHelp.emit()">Keyboard shortcuts</button>
+        <button type="button" (click)="openShortcutHelp.emit()">{{ 'settings.keyboardShortcuts' | translate }}</button>
       </div>
     </section>
 
     <section class="settings-card settings-diagnostics-card">
       <div class="settings-card-header">
         <div>
-          <h2>Diagnostics</h2>
-          <p>Runtime and hardware information.</p>
+          <h2>{{ 'settings.diagnostics' | translate }}</h2>
+          <p>{{ 'settings.diagnosticsDescription' | translate }}</p>
         </div>
       </div>
 
       <div class="settings-row">
         <div>
-          <strong>Backend</strong>
+          <strong>{{ 'settings.backend' | translate }}</strong>
         </div>
 
-        <span class="settings-value">{{ isDesktop ? 'Desktop' : 'Browser preview' }}</span>
+        <span class="settings-value">{{ isDesktop ? ('settings.desktop' | translate) : ('settings.browserPreview' | translate) }}</span>
       </div>
 
       <div class="settings-row">
         <div>
-          <strong>Version</strong>
+          <strong>{{ 'settings.version' | translate }}</strong>
         </div>
 
-        <span class="settings-value">{{ version ?? 'Unknown' }}</span>
+        <span class="settings-value">{{ version ?? ('common.unknown' | translate) }}</span>
       </div>
 
       <div class="settings-row">
         <div>
-          <strong>MIDI outputs detected</strong>
+          <strong>{{ 'settings.midiOutputsDetected' | translate }}</strong>
         </div>
 
         <span class="settings-value">{{ midiOutputsCount }}</span>
@@ -142,7 +169,7 @@
 
       <div class="settings-row">
         <div>
-          <strong>MIDI inputs detected</strong>
+          <strong>{{ 'settings.midiInputsDetected' | translate }}</strong>
         </div>
 
         <span class="settings-value">{{ midiInputsCount }}</span>

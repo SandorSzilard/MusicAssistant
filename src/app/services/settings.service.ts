@@ -3,6 +3,7 @@ import { BackendService } from './backend.service';
 
 export interface MusicAssistantSettings {
   schemaVersion: 1;
+  language?: 'en' | 'de' | 'hu' | 'ro';
 
   midi: {
     outputDevice: string;
@@ -17,6 +18,7 @@ export interface MusicAssistantSettings {
 
 const DEFAULT_SETTINGS: MusicAssistantSettings = {
   schemaVersion: 1,
+  language: 'en',
 
   midi: {
     outputDevice: '',
@@ -52,8 +54,17 @@ export class SettingsService {
 
   async save(settings: MusicAssistantSettings): Promise<void> {
     const path = await this.getSettingsPath();
-
-    const normalized = this.normalize(settings);
+    let existingLanguage: 'en' | 'de' | 'hu' | 'ro' = 'en';
+    try {
+      const existing = await this.load();
+      existingLanguage = existing.language ?? 'en';
+    } catch {
+      existingLanguage = 'en';
+    }
+    const normalized = this.normalize({
+      ...settings,
+      language: settings.language ?? existingLanguage
+    });
 
     await this.backend.saveText(path, JSON.stringify(normalized, null, 2));
   }
@@ -65,6 +76,7 @@ export class SettingsService {
   createDefaultSettings(): MusicAssistantSettings {
     return {
       schemaVersion: 1,
+      language: 'en',
 
       midi: {
         outputDevice: '',
@@ -89,6 +101,7 @@ export class SettingsService {
   private normalize(settings: Partial<MusicAssistantSettings>): MusicAssistantSettings {
     return {
       schemaVersion: 1,
+      language: this.normalizeLanguage(settings.language),
 
       midi: {
         outputDevice: typeof settings.midi?.outputDevice === 'string' ? settings.midi.outputDevice : '',
@@ -102,5 +115,11 @@ export class SettingsService {
         loudnessMatchingEnabled: typeof settings.live?.loudnessMatchingEnabled === 'boolean' ? settings.live.loudnessMatchingEnabled : true
       }
     };
+  }
+
+  private normalizeLanguage(language: unknown): 'en' | 'de' | 'hu' | 'ro' {
+    return typeof language === 'string' && ['en', 'de', 'hu', 'ro'].includes(language)
+      ? language as 'en' | 'de' | 'hu' | 'ro'
+      : 'en';
   }
 }

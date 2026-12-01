@@ -61,6 +61,7 @@ export class LivePlaylistService {
     }
 
     const playlist = this.playlist();
+    const currentEntryId = this.liveState.currentEntry()?.id;
 
     const entries = [...playlist.entries];
 
@@ -71,7 +72,10 @@ export class LivePlaylistService {
       entries
     });
 
-    this.liveCurrentIndex.set(event.currentIndex);
+    const currentIndex = currentEntryId
+      ? entries.findIndex((entry) => entry.id === currentEntryId)
+      : -1;
+    this.liveCurrentIndex.set(currentIndex >= 0 ? currentIndex : event.currentIndex);
   }
 
   // Set persistence
@@ -216,13 +220,13 @@ export class LivePlaylistService {
         return;
       }
 
-      this.status.set(`Checking ${entry.fileName ?? 'selected audio file'}...`);
+      this.status.set(`Checking ${entry.fileName ?? entry.songId}...`);
 
       const hash = await this.backend.hashFile(path);
 
       if (hash !== entry.fingerprintSha256) {
         this.showInvalidSongDialog(entry);
-        this.status.set(`Selected file does not match ${entry.fileName ?? 'the missing song'}.`);
+        this.status.set(`Selected file does not match ${entry.fileName ?? entry.songId}.`);
         return;
       }
 
@@ -235,7 +239,7 @@ export class LivePlaylistService {
 
       if (song.fingerprintSha256 !== entry.fingerprintSha256) {
         this.showInvalidSongDialog(entry);
-        this.status.set(`Selected file does not match ${entry.fileName ?? 'the missing song'}.`);
+        this.status.set(`Selected file does not match ${entry.fileName ?? entry.songId}.`);
         return;
       }
 
@@ -290,8 +294,8 @@ export class LivePlaylistService {
 
       if (!paths.length) {
         this.recoveryDialog.set({
-          title: 'No audio files found',
-          message: 'The selected folder does not contain any MP3 or WAV files.',
+          title: 'live.dialog.noAudioFilesTitle',
+          message: 'live.dialog.noAudioFilesMessage',
           entry,
           kind: 'info'
         });
@@ -382,8 +386,9 @@ export class LivePlaylistService {
       this.showNextOfflineSongDialog();
     } catch (error) {
       this.recoveryDialog.set({
-        title: 'Folder search failed',
-        message: this.errorMessage(error),
+        title: 'live.dialog.folderSearchFailedTitle',
+        message: 'live.dialog.folderSearchFailedMessage',
+        messageParams: { error: this.errorMessage(error) },
         entry,
         kind: 'info'
       });
@@ -453,8 +458,9 @@ export class LivePlaylistService {
 
   showMissingSongDialog(entry: PlaylistEntry): void {
     this.recoveryDialog.set({
-      title: 'Audio file not found',
-      message: `${entry.fileName ?? 'This song'} could not be found at its saved location.`,
+      title: 'live.dialog.audioNotFoundTitle',
+      message: 'live.dialog.audioNotFoundMessage',
+      messageParams: { fileName: entry.fileName ?? entry.songId },
       entry,
       kind: 'missing'
     });
@@ -462,8 +468,9 @@ export class LivePlaylistService {
 
   showInvalidSongDialog(entry: PlaylistEntry): void {
     this.recoveryDialog.set({
-      title: 'Wrong audio file',
-      message: `The selected file does not match ${entry.fileName ?? 'the missing song'}.`,
+      title: 'live.dialog.wrongAudioTitle',
+      message: 'live.dialog.wrongAudioMessage',
+      messageParams: { fileName: entry.fileName ?? entry.songId },
       entry,
       kind: 'invalid'
     });

@@ -1,17 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { MidiEvent, PlaylistEntry, Song } from '../models/domain.models';
 import { ApplicationStateService } from './application-state.service';
-import { DspService } from './dsp.service';
+import { DspLoadSupersededError, DspService } from './dsp.service';
 import { LibraryService } from './library.service';
 import { MidiDeviceService } from './midi-device.service';
 import { MidiScheduleCursor, MidiSchedulerService } from './midi-scheduler.service';
 import { LiveStateService } from './live-state.service';
 import { PracticePlaybackService } from './practice-playback.service';
-
-interface LivePreloadedSong {
-  songId: string;
-  durationSeconds: number | null;
-}
 
 @Injectable({ providedIn: 'root' })
 export class LivePlaybackService {
@@ -77,8 +72,9 @@ export class LivePlaybackService {
   }
   private showMissingSongDialog(entry: PlaylistEntry): void {
     this.liveState.recoveryDialog.set({
-      title: 'Audio file not found',
-      message: `${entry.fileName ?? 'This song'} could not be found at its saved location.`,
+      title: 'live.dialog.audioNotFoundTitle',
+      message: 'live.dialog.audioNotFoundMessage',
+      messageParams: { fileName: entry.fileName ?? entry.songId },
       entry,
       kind: 'missing'
     });
@@ -141,19 +137,54 @@ export class LivePlaybackService {
     if (state === 'paused') {
       const song = this.liveCurrentSong();
       const entry = this.liveCurrentEntry();
+      const token = this.liveSequenceToken;
 
       if (!song || !entry) {
         return;
       }
 
-      const durationSeconds = await this.ensureSongDuration(song);
+      try {
+        const durationSeconds = await this.ensureSongDuration(song);
 
-      await this.dsp.play(this.liveCurrentTime(), 1, this.effectiveDspShift(song));
+        if (token !== this.liveSequenceToken || !song.assetUrl) {
+          return;
+        }
 
-      this.livePlaybackState.set('playing');
-      this.status.set(`Live: ${song.fileName}`);
+        if (!this.isCurrentSelection(song, entry)) {
+          await this.restartLiveCurrentSong();
+          return;
+        }
 
-      this.startLivePlaybackClock(song, entry, this.liveSequenceToken, durationSeconds);
+        await this.dsp.loadAudio(song.assetUrl);
+
+        if (token !== this.liveSequenceToken) {
+          return;
+        }
+
+        if (!this.isCurrentSelection(song, entry)) {
+          await this.restartLiveCurrentSong();
+          return;
+        }
+
+        const calculatedGainDb = this.liveLoudnessGainDb(song);
+        this.dsp.setOutputGainDb(this.liveLoudnessMatchingEnabled() && calculatedGainDb != null ? calculatedGainDb : 0);
+        await this.dsp.play(this.liveCurrentTime(), 1, this.effectiveDspShift(song));
+
+        if (token !== this.liveSequenceToken) {
+          this.dsp.pause();
+          return;
+        }
+
+        this.livePlaybackState.set('playing');
+        this.status.set(`Live: ${song.fileName}`);
+
+        this.startLivePlaybackClock(song, entry, token, durationSeconds);
+      } catch (error) {
+        if (token === this.liveSequenceToken) {
+          this.livePlaybackState.set('error');
+          this.status.set(`Live playback error: ${this.errorMessage(error)}`);
+        }
+      }
       return;
     }
 
@@ -185,26 +216,7 @@ export class LivePlaybackService {
     this.liveCountdownSeconds.set(null);
     this.liveCurrentTime.set(startSeconds);
 
-    const countInCompleted = await this.runLiveCountIn(song, entry, token);
-
-    if (!countInCompleted || token !== this.liveSequenceToken) {
-      return;
-    }
-
-    await this.dsp.play(startSeconds, 1, this.effectiveDspShift(song));
-
-    if (token !== this.liveSequenceToken) {
-      this.dsp.pause();
-      return;
-    }
-
-    this.liveCurrentTime.set(startSeconds);
-    this.livePlaybackState.set('playing');
-    this.liveActiveEntryId.set(entry.id);
-
-    this.status.set(`Live: ${song.fileName}`);
-
-    this.startLivePlaybackClock(song, entry, token);
+    await this.playLiveEntry(this.liveCurrentIndex(), token);
   }
 
   seekLiveByBeat(direction: -1 | 1): void {
@@ -269,7 +281,7 @@ export class LivePlaybackService {
   }
 
   // Entry loading and count-in
-  private async playLiveEntry(index: number, token: number, preloaded: LivePreloadedSong | null = null): Promise<void> {
+  private async playLiveEntry(index: number, token: number): Promise<void> {
     if (token !== this.liveSequenceToken) {
       return;
     }
@@ -318,22 +330,26 @@ export class LivePlaybackService {
     this.dsp.pause();
 
     try {
-      let durationSeconds: number | null;
+      const durationSeconds = await this.ensureSongDuration(song);
 
-      if (preloaded?.songId === song.id) {
-        durationSeconds = preloaded.durationSeconds;
-      } else {
-        durationSeconds = await this.ensureSongDuration(song);
+      if (token !== this.liveSequenceToken) {
+        return;
+      }
 
-        if (token !== this.liveSequenceToken) {
-          return;
-        }
+      if (!this.isCurrentSelection(song, entry)) {
+        await this.playLiveEntry(this.liveCurrentIndex(), token);
+        return;
+      }
 
-        await this.dsp.loadAudio(song.assetUrl);
+      await this.dsp.loadAudio(song.assetUrl);
 
-        if (token !== this.liveSequenceToken) {
-          return;
-        }
+      if (token !== this.liveSequenceToken) {
+        return;
+      }
+
+      if (!this.isCurrentSelection(song, entry)) {
+        await this.playLiveEntry(this.liveCurrentIndex(), token);
+        return;
       }
 
       const calculatedGainDb = this.liveLoudnessGainDb(song);
@@ -369,9 +385,15 @@ export class LivePlaybackService {
 
       this.startLivePlaybackClock(song, entry, token, durationSeconds);
     } catch (error) {
-      this.livePlaybackState.set('error');
-      this.status.set(`Live playback error: ${this.errorMessage(error)}`);
+      if (token === this.liveSequenceToken && !(error instanceof DspLoadSupersededError)) {
+        this.livePlaybackState.set('error');
+        this.status.set(`Live playback error: ${this.errorMessage(error)}`);
+      }
     }
+  }
+
+  private isCurrentSelection(song: Song, entry: PlaylistEntry): boolean {
+    return this.liveCurrentSong() === song && this.liveCurrentEntry() === entry;
   }
 
   private async runLiveCountIn(song: Song, entry: PlaylistEntry, token: number): Promise<boolean> {
@@ -481,12 +503,6 @@ export class LivePlaybackService {
       return;
     }
 
-    /*
-     * Start loading the next song immediately.
-     * Do not await it yet — the pause countdown runs in parallel.
-     */
-    const preloadPromise = this.preloadLiveSong(nextSong, token);
-
     let pausePromise: Promise<boolean> = Promise.resolve(true);
 
     if (this.effectivePauseEnabled(entry)) {
@@ -497,24 +513,13 @@ export class LivePlaybackService {
       }
     }
 
-    /*
-     * Wait until BOTH are ready:
-     * - pause countdown finished
-     * - next audio finished loading
-     */
-    const [preloaded, pauseCompleted] = await Promise.all([preloadPromise, pausePromise]);
+    const pauseCompleted = await pausePromise;
 
     if (token !== this.liveSequenceToken || !pauseCompleted) {
       return;
     }
 
-    if (!preloaded) {
-      this.livePlaybackState.set('error');
-      this.status.set(`Could not load next Live song: ${nextSong.fileName}`);
-      return;
-    }
-
-    await this.playLiveEntry(nextIndex, token, preloaded);
+    await this.playLiveEntry(nextIndex, token);
   }
 
   private async runLiveInterSongPause(seconds: number, token: number): Promise<boolean> {
@@ -606,29 +611,6 @@ export class LivePlaybackService {
 
       audio.src = song.assetUrl!;
     });
-  }
-
-  private async preloadLiveSong(song: Song, token: number): Promise<LivePreloadedSong | null> {
-    if (!song.assetUrl) {
-      return null;
-    }
-
-    const durationSeconds = await this.ensureSongDuration(song);
-
-    if (token !== this.liveSequenceToken) {
-      return null;
-    }
-
-    await this.dsp.loadAudio(song.assetUrl);
-
-    if (token !== this.liveSequenceToken) {
-      return null;
-    }
-
-    return {
-      songId: song.id,
-      durationSeconds
-    };
   }
 
   private resetLiveMidiScheduler(song: Song, timeSeconds: number): void {

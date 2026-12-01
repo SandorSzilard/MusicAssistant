@@ -19,13 +19,16 @@ import { LibraryPageComponent } from './components/library-page.component';
 import { LibraryImportService } from './services/library-import.service';
 import { LivePlaylistService } from './services/live-playlist.service';
 import { LivePageComponent } from './components/live-page.component';
+import { LanguageService } from './services/language.service';
+import { TranslatePipe } from '@ngx-translate/core';
+import { StatusTranslationPipe } from './pipes/status-translation.pipe';
 
 type Tab = AppTab;
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, LibraryPageComponent, LivePageComponent, MidiPageComponent, PracticePageComponent, SettingsPageComponent],
+  imports: [CommonModule, TranslatePipe, StatusTranslationPipe, LibraryPageComponent, LivePageComponent, MidiPageComponent, PracticePageComponent, SettingsPageComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
   encapsulation: ViewEncapsulation.None
@@ -42,6 +45,7 @@ export class AppComponent implements OnInit {
   private readonly liveState = inject(LiveStateService);
   private readonly livePlayback = inject(LivePlaybackService);
   private readonly livePlaylist = inject(LivePlaylistService);
+  private readonly language = inject(LanguageService);
 
   readonly tab = this.applicationState.tab;
   readonly status = this.applicationState.status;
@@ -67,6 +71,7 @@ export class AppComponent implements OnInit {
   // Application initialization
   // ==============================
   async ngOnInit(): Promise<void> {
+    await this.language.initialize();
     this.health.set(await this.backend.health());
 
     await this.midiDevices.initialize();

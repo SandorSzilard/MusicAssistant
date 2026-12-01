@@ -3,7 +3,7 @@
           <div class="page-head">
             <div>
               <h1>{{ song.fileName }}</h1>
-              <p>Practice mode</p>
+              <p>{{ 'practice.mode' | translate }}</p>
             </div>
             <div class="actions">
               <!-- <button (click)="testRealRhythmAnalysis()" [disabled]="isAnalyzing()">
@@ -13,9 +13,9 @@
             Test chords
           </button> -->
               <button (click)="selectedSong() && analyzeSong(selectedSong()!)" [disabled]="isAnalyzing()">
-                {{ isAnalyzing() ? 'Analyzing…' : 'Analyze song' }}
+                {{ isAnalyzing() ? ('practice.analyzing' | translate) : ('practice.analyzeSong' | translate) }}
               </button>
-              <button (click)="saveSidecar()" [disabled]="isAnalyzing()" title="Save analysis and song settings">Save sidecar</button>
+              <button (click)="saveSidecar()" [disabled]="isAnalyzing()" [title]="'practice.saveAnalysisSettings' | translate">{{ 'practice.saveSidecar' | translate }}</button>
             </div>
           </div>
 
@@ -23,7 +23,7 @@
 
           @if (isAnalyzing()) {
             <div class="analysis-status">
-              <span>Analyzing song...</span>
+              <span>{{ 'practice.analyzingSong' | translate }}</span>
 
               <div class="analysis-progress">
                 <div class="analysis-progress-bar"></div>
@@ -48,10 +48,10 @@
           } @else {
             <div class="practice-top-grid">
               <div class="practice-info-card tuning-card">
-                <div class="info-label">TUNING</div>
+                <div class="info-label">{{ 'practice.tuning.title' | translate }}</div>
 
                 <div class="tuning-row">
-                  <span>Detected</span>
+                  <span>{{ 'practice.tuning.detected' | translate }}</span>
                   <strong>
                     @if (selectedSong()?.detectedTuningHz != null) {
                       {{ selectedSong()!.detectedTuningHz!.toFixed(1) }} Hz
@@ -62,7 +62,7 @@
                 </div>
 
                 <div class="tuning-row">
-                  <span>Source</span>
+                  <span>{{ 'practice.tuning.source' | translate }}</span>
                   <div class="tuning-source-control">
                     <input
                       type="number"
@@ -79,29 +79,29 @@
 
                 @if (!sourceTuningIsValid()) {
                   <div class="tuning-error">
-                    {{ sourceTuningError() }}
+                    {{ sourceTuningError() | translate }}
                   </div>
                 }
 
                 <div class="tuning-actions">
-                  <button [disabled]="!sourceTuningIsValid() || isAnalyzing()" (click)="applyTuningCorrection()">Apply &amp; re-analyze</button>
+                  <button [disabled]="!sourceTuningIsValid() || isAnalyzing()" (click)="applyTuningCorrection()">{{ 'practice.tuning.applyAndReanalyze' | translate }}</button>
 
-                  <button [disabled]="isAnalyzing()" (click)="resetTuning()">Reset tuning</button>
+                  <button [disabled]="isAnalyzing()" (click)="resetTuning()">{{ 'practice.tuning.reset' | translate }}</button>
                 </div>
               </div>
 
               <div class="practice-option-card">
-                <label>Practice speed</label>
+                <label>{{ 'practice.speed.label' | translate }}</label>
                 <div class="practice-option-main">
-                  <button (click)="setSpeed(practiceSpeed() - 5)" title="Decrease practice speed ([)">-5</button>
+                  <button (click)="setSpeed(practiceSpeed() - 5)" [title]="'practice.speed.decrease' | translate">-5</button>
                   <strong>{{ practiceSpeed() }}%</strong>
-                  <button (click)="setSpeed(practiceSpeed() + 5)" title="Increase practice speed (])">+5</button>
+                  <button (click)="setSpeed(practiceSpeed() + 5)" [title]="'practice.speed.increase' | translate">+5</button>
                 </div>
-                <button class="practice-reset-button" [disabled]="practiceSpeed() === 100" (click)="setSpeed(100)">Reset speed</button>
+                <button class="practice-reset-button" [disabled]="practiceSpeed() === 100" (click)="setSpeed(100)">{{ 'practice.speed.reset' | translate }}</button>
               </div>
 
               <div class="practice-option-card">
-                <label>Transpose</label>
+                <label>{{ 'practice.transpose' | translate }}</label>
                 <div class="practice-option-main">
                   <button (click)="setTranspose(song.transposeSemitones - 1)">-</button>
                   <strong>{{ song.transposeSemitones > 0 ? '+' : '' }}{{ song.transposeSemitones }}</strong>
@@ -109,8 +109,8 @@
                 </div>
 
                 <div class="formant-row">
-                  <span>Preserve voice</span>
-                  <label class="count-in-switch" title="Preserve vocal formants while transposing">
+                  <span>{{ 'practice.preserveVoice' | translate }}</span>
+                  <label class="count-in-switch" [title]="'practice.preserveFormants' | translate">
                     <input type="checkbox" [checked]="formantCompensationEnabled()" (change)="onFormantCompensationToggle($event)" />
                     <span class="count-in-switch-track"></span>
                   </label>
@@ -119,7 +119,7 @@
 
               <div class="practice-info-card practice-metrics">
                 <div class="bpm-metric">
-                  <label>BPM</label>
+                  <label>{{ 'practice.bpm' | translate }}</label>
 
                   <div class="bpm-control-row">
                     <button
@@ -127,7 +127,7 @@
                       [class.active]="song.tempoMultiplier === 0.5"
                       [disabled]="song.bpm == null"
                       (click)="setTempoMultiplier(song.tempoMultiplier === 0.5 ? 1 : 0.5)"
-                      title="Half-time tempo"
+                      [title]="'practice.halfTimeTempo' | translate"
                     >
                       ÷2
                     </button>
@@ -145,18 +145,18 @@
                       [class.active]="song.tempoMultiplier === 2"
                       [disabled]="song.bpm == null"
                       (click)="setTempoMultiplier(song.tempoMultiplier === 2 ? 1 : 2)"
-                      title="Double-time tempo"
+                      [title]="'practice.doubleTimeTempo' | translate"
                     >
                       ×2
                     </button>
                   </div>
                 </div>
                 <div>
-                  <label>Time</label>
+                  <label>{{ 'practice.time' | translate }}</label>
                   <strong>{{ formatTime(currentTime()) }}</strong>
                 </div>
                 <div class="base-pitch">
-                  <label>Base pitch</label>
+                  <label>{{ 'practice.basePitch' | translate }}</label>
 
                   <strong>
                     @if (song.tuningCorrectionEnabled) {
@@ -168,12 +168,12 @@
                     }
                   </strong>
                   @if (song.tuningCorrectionEnabled) {
-                    <small class="pitch-corrected"> corrected from {{ song.sourceTuningHz?.toFixed(1) }} Hz </small>
+                    <small class="pitch-corrected">{{ 'practice.tuning.correctedFrom' | translate: { frequency: song.sourceTuningHz?.toFixed(1) } }}</small>
                   }
                 </div>
 
                 <div class="song-key">
-                  <label>Key</label>
+                  <label>{{ 'practice.key' | translate }}</label>
 
                   <strong>
                     {{ displaySongKey(song.keyTonic, song.keyMode, song.transposeSemitones) }}
@@ -253,13 +253,13 @@
 
               @if (song.startSeconds != null && song.durationSeconds) {
                 <div class="song-boundary-marker start" [style.left.%]="(song.startSeconds / song.durationSeconds) * 100">
-                  <span>START</span>
+                  <span>{{ 'practice.start' | translate }}</span>
                 </div>
               }
 
               @if (song.endSeconds != null && song.durationSeconds) {
                 <div class="song-boundary-marker end" [style.left.%]="(song.endSeconds / song.durationSeconds) * 100">
-                  <span>END</span>
+                  <span>{{ 'practice.end' | translate }}</span>
                 </div>
               }
 
@@ -271,7 +271,7 @@
 
               <div class="chord-strip" [style.transform]="chordTimelineTransform()">
                 @if (!displayedChords().length) {
-                  <div class="muted chord-empty">No chord analysis yet.</div>
+                  <div class="muted chord-empty">{{ 'practice.noChordAnalysis' | translate }}</div>
                 }
 
                 @for (chord of displayedChords(); track chord.id) {
@@ -301,20 +301,20 @@
                       <strong>{{ chord.displayed }}</strong>
                     }
 
-                    <small> beats {{ chord.beatIndex + 1 }}–{{ chord.beatIndex + (chord.spanBeats ?? 1) }} </small>
+                    <small>{{ 'practice.beats' | translate: { start: chord.beatIndex + 1, end: chord.beatIndex + (chord.spanBeats ?? 1) } }}</small>
                     @if (midiEventsForChord(chord.id).length > 0) {
                       <small
                         class="chord-midi-marker"
                         [class.multiple]="midiEventsForChord(chord.id).length > 1"
                         (click)="editMidiEventFromMarker($event, chord.id)"
-                        [title]="midiEventsForChord(chord.id).length === 1 ? 'Click to edit MIDI event' : 'Right-click chord to manage MIDI events'"
+                        [title]="midiEventsForChord(chord.id).length === 1 ? ('practice.midiMarkerEdit' | translate) : ('practice.midiMarkerManage' | translate)"
                       >
                         <span class="chord-midi-dot"></span>
 
                         @if (midiEventsForChord(chord.id).length === 1) {
-                          MIDI · {{ midiEventsForChord(chord.id)[0].label || midiEventsForChord(chord.id)[0].kind }}
+                          {{ 'practice.midi' | translate }} · {{ midiEventsForChord(chord.id)[0].label || (midiKindLabel(midiEventsForChord(chord.id)[0].kind) | translate) }}
                         } @else {
-                          MIDI · {{ midiEventsForChord(chord.id).length }} events
+                          {{ 'practice.midi' | translate }} · {{ 'practice.midiEventsCount' | translate: { count: midiEventsForChord(chord.id).length } }}
                         }
                       </small>
                     }
@@ -333,15 +333,15 @@
               [disabled]="isPlaying()"
               (input)="onTimelineScrub($event)"
               (change)="onTimelineScrubEnd($event)"
-              aria-label="Song position"
+              [attr.aria-label]="'practice.songPosition' | translate"
             />
           }
 
           <div class="practice-chord-row">
             <div class="chord-count-in">
-              <label>Count-in</label>
+              <label>{{ 'practice.countIn' | translate }}</label>
               <div class="count-in-row">
-                <label class="count-in-switch" [class.disabled]="!canUseCountIn()" [title]="canUseCountIn() ? 'Enable / disable count-in (C)' : 'Analyze the song first to enable count-in'">
+                <label class="count-in-switch" [class.disabled]="!canUseCountIn()" [title]="canUseCountIn() ? ('practice.countInEnableDisable' | translate) : ('practice.analyzeToEnableCountIn' | translate)">
                   <input type="checkbox" [checked]="countInEnabled()" [disabled]="!canUseCountIn()" (change)="onCountInToggle($event)" />
                   <span class="count-in-switch-track"></span>
                 </label>
@@ -359,7 +359,7 @@
                     (blur)="saveCountInEdit()"
                   />
                 } @else {
-                  <button class="count-in-value" [disabled]="!canUseCountIn() || !countInEnabled()" (click)="startCountInEdit()" title="Click to change count-in">
+                  <button class="count-in-value" [disabled]="!canUseCountIn() || !countInEnabled()" (click)="startCountInEdit()" [title]="'practice.changeCountIn' | translate">
                     {{ countInClicks() }}
                   </button>
                 }
@@ -367,17 +367,17 @@
             </div>
 
             <div class="hero-chord">
-              <label>Current chord</label>
+              <label>{{ 'practice.currentChord' | translate }}</label>
               <strong>{{ currentChord()?.displayed ?? '-' }}</strong>
             </div>
 
             <div class="hero-chord secondary">
-              <label>Next chord</label>
+              <label>{{ 'practice.nextChord' | translate }}</label>
               <strong>{{ nextChord()?.displayed ?? '-' }}</strong>
             </div>
 
             <div class="hero-chord secondary loop-section-card">
-              <label>Loop section</label>
+              <label>{{ 'practice.loopSection' | translate }}</label>
 
               @if (song.sections.length) {
                 <div class="loop-section-options">
@@ -397,14 +397,14 @@
 
                 @if (activeLoopSection()) {
                   <div class="loop-section-count-in">
-                    <span>Count-in</span>
+                    <span>{{ 'practice.countIn' | translate }}</span>
 
-                    <label class="count-in-switch" [class.disabled]="!canUseCountIn()" title="Count in before every loop repetition">
+                    <label class="count-in-switch" [class.disabled]="!canUseCountIn()" [title]="'practice.countInBeforeLoop' | translate">
                       <input type="checkbox" [checked]="loopCountInEnabled()" [disabled]="!canUseCountIn()" (change)="onLoopCountInToggle($event)" />
                       <span class="count-in-switch-track"></span>
                     </label>
 
-                    <span class="loop-section-count">{{ countInClicks() }} clicks</span>
+                    <span class="loop-section-count">{{ countInClicks() }} {{ 'practice.clicks' | translate }}</span>
                   </div>
                 }
               } @else {
@@ -415,39 +415,60 @@
 
           <div class="transport-stack panel">
             <div class="transport-row">
-              <button class="transport-icon" (click)="restartPlayback()" title="Restart from beginning (R)" aria-label="Restart from beginning">⟳</button>
+              <button class="transport-icon" (click)="restartPlayback()" [title]="'practice.restartFromBeginning' | translate" [attr.aria-label]="'practice.restartFromBeginning' | translate">⟳</button>
 
-              <button class="transport-icon transport-main" [class.playing]="isPlaying()" (click)="togglePlay()" title="Play / Pause (Space)" aria-label="Play / Pause (Space)">⏯</button>
+              <button class="transport-icon transport-main" [class.playing]="isPlaying()" (click)="togglePlay()" [title]="'practice.playPause' | translate" [attr.aria-label]="'practice.playPause' | translate">⏯</button>
 
-              <button class="transport-icon" (click)="stopPlayback()" title="Stop (Enter)" aria-label="Stop">⏹</button>
+              <button class="transport-icon" (click)="stopPlayback()" [title]="'practice.stopShortcut' | translate" [attr.aria-label]="'practice.stopShortcut' | translate">⏹</button>
             </div>
           </div>
         } @else {
           <div class="empty">
-            <h2>No song selected</h2>
-            <button class="primary" (click)="tab.set('library')">Open Library</button>
+            <h2>{{ 'practice.noSongSelected' | translate }}</h2>
+            <button class="primary" (click)="tab.set('library')">{{ 'practice.openLibrary' | translate }}</button>
           </div>
         }
       </section>
 
   @if (chordContextMenu(); as menu) {
     <div class="chord-context-menu" [style.left.px]="menu.x" [style.top.px]="menu.top" [style.bottom.px]="menu.bottom" (click)="$event.stopPropagation()">
-      <button (click)="setChordToNoChord()">Set N.C.</button>
-      <button (click)="editChordFromContextMenu()">Edit chord…</button>
+      <button (click)="setChordToNoChord()">{{ 'practice.setNoChord' | translate }}</button>
+      <button (click)="editChordFromContextMenu()">{{ 'practice.editChord' | translate }}</button>
+
+      <div class="context-menu-divider"></div>
+
+      <button
+        (click)="splitChordAtPlayhead()"
+        [disabled]="!canSplitChord(menu.chordId)"
+      >
+        {{ 'practice.splitAtPlayhead' | translate }}
+      </button>
+      <button
+        (click)="mergeChord('previous')"
+        [disabled]="!canMergeChord(menu.chordId, 'previous')"
+      >
+        {{ 'practice.mergePrevious' | translate }}
+      </button>
+      <button
+        (click)="mergeChord('next')"
+        [disabled]="!canMergeChord(menu.chordId, 'next')"
+      >
+        {{ 'practice.mergeNext' | translate }}
+      </button>
 
       <div class="context-menu-divider"></div>
 
       @for (midi of midiEventsForChord(menu.chordId); track midi.id) {
-        <button (click)="editMidiEventFromContextMenu(midi.id)">Edit MIDI · {{ midi.label || midi.kind }}</button>
+        <button (click)="editMidiEventFromContextMenu(midi.id)">{{ 'practice.editMidiEventWithLabel' | translate: { label: midi.label || (midiKindLabel(midi.kind) | translate) } }}</button>
 
-        <button class="danger" (click)="deleteMidiEvent(midi.id)">Delete MIDI · {{ midi.label || midi.kind }}</button>
+        <button class="danger" (click)="deleteMidiEvent(midi.id)">{{ 'practice.deleteMidiEvent' | translate: { label: midi.label || (midiKindLabel(midi.kind) | translate) } }}</button>
       }
 
-      <button (click)="addMidiEventFromContextMenu()">Add MIDI event…</button>
+      <button (click)="addMidiEventFromContextMenu()">{{ 'practice.addMidiEvent' | translate }}</button>
 
       <div class="context-menu-divider"></div>
 
-      <button (click)="closeChordContextMenu()">Cancel</button>
+      <button (click)="closeChordContextMenu()">{{ 'practice.cancel' | translate }}</button>
     </div>
   }
 
@@ -456,30 +477,30 @@
       <div class="context-menu-time">{{ formatTime(menu.timeSeconds) }}</div>
 
       @if (pendingSection(); as pending) {
-        <button (click)="finishPendingSection()">End section "{{ pending.label }}" at playhead</button>
-        <button (click)="cancelPendingSection()">Cancel section "{{ pending.label }}"</button>
+        <button (click)="finishPendingSection()">{{ 'practice.endSectionAtPlayhead' | translate: { label: pending.label } }}</button>
+        <button (click)="cancelPendingSection()">{{ 'practice.cancelSection' | translate: { label: pending.label } }}</button>
       } @else if (waveformMenuPage() === 'boundaries') {
-        <button class="context-menu-back" (click)="waveformMenuPage.set('main')">‹ Back</button>
+        <button class="context-menu-back" (click)="waveformMenuPage.set('main')">‹ {{ 'common.back' | translate }}</button>
 
         <div class="context-menu-divider"></div>
 
-        <button (click)="setSongStartFromContextMenu()">Set start at playhead</button>
-        <button (click)="setSongEndFromContextMenu()">Set end at playhead</button>
+        <button (click)="setSongStartFromContextMenu()">{{ 'practice.setStartAtPlayhead' | translate }}</button>
+        <button (click)="setSongEndFromContextMenu()">{{ 'practice.setEndAtPlayhead' | translate }}</button>
 
         @if (selectedSong()?.startSeconds != null) {
-          <button (click)="clearSongStart()">Clear start</button>
+          <button (click)="clearSongStart()">{{ 'practice.clearStart' | translate }}</button>
         }
 
         @if (selectedSong()?.endSeconds != null) {
-          <button (click)="clearSongEnd()">Clear end</button>
+          <button (click)="clearSongEnd()">{{ 'practice.clearEnd' | translate }}</button>
         }
       } @else {
-        <button (click)="startSectionCreation()">Add section at playhead…</button>
+        <button (click)="startSectionCreation()">{{ 'practice.addSectionAtPlayhead' | translate }}</button>
 
-        <button (click)="openRegionalAnalysisDialog()">Regional analysis…</button>
+        <button (click)="openRegionalAnalysisDialog()">{{ 'practice.regionalAnalysis' | translate }}</button>
 
         <button class="context-menu-submenu" (click)="waveformMenuPage.set('boundaries')">
-          <span>Song boundaries</span>
+          <span>{{ 'practice.songBoundaries' | translate }}</span>
           <span>›</span>
         </button>
 
@@ -489,8 +510,8 @@
               @if (section.id === menu.sectionId) {
                 <div class="context-menu-divider"></div>
 
-                <button (click)="editSectionFromContextMenu()">Edit section "{{ section.label }}"…</button>
-                <button class="danger" (click)="deleteSectionFromContextMenu()">Delete section "{{ section.label }}"</button>
+                <button (click)="editSectionFromContextMenu()">{{ 'practice.editSection' | translate: { label: section.label } }}</button>
+                <button class="danger" (click)="deleteSectionFromContextMenu()">{{ 'practice.deleteSection' | translate: { label: section.label } }}</button>
               }
             }
           }
@@ -499,18 +520,18 @@
 
       <div class="context-menu-divider"></div>
 
-      <button (click)="closeWaveformContextMenu()">Cancel</button>
+      <button (click)="closeWaveformContextMenu()">{{ 'practice.cancel' | translate }}</button>
     </div>
   }
 
   @if (manualChordAnalysisConfirmation(); as confirmation) {
     <div class="modal-backdrop" (click)="cancelFullAnalysis()">
       <div class="section-create-dialog panel regional-analysis-dialog" (click)="$event.stopPropagation()">
-        <h3>Analyze song</h3>
-        <p>Edited chords detected. Re-analyzing this song can replace your manual chord edits. Do you want to discard edited chords?</p>
+        <h3>{{ 'practice.analyzeDialogTitle' | translate }}</h3>
+        <p>{{ 'practice.manualChordWarning' | translate }}</p>
         <div class="section-dialog-actions">
-          <button class="danger" (click)="confirmFullAnalysis()">Yes / Discard edits</button>
-          <button (click)="cancelFullAnalysis()">No / Cancel</button>
+          <button class="danger" (click)="confirmFullAnalysis()">{{ 'practice.discardEdits' | translate }}</button>
+          <button (click)="cancelFullAnalysis()">{{ 'practice.cancelAnalysis' | translate }}</button>
         </div>
       </div>
     </div>
@@ -519,32 +540,32 @@
   @if (regionalAnalysisDialog(); as region) {
     <div class="modal-backdrop" (pointerdown)="closeRegionalAnalysisDialog()">
       <div class="section-create-dialog panel regional-analysis-dialog" (click)="$event.stopPropagation()">
-        <h3>Regional analysis</h3>
-        <p>Select canonical source-song time. Automatic edits outside this range remain unchanged.</p>
+        <h3>{{ 'practice.regionalAnalysisTitle' | translate }}</h3>
+        <p>{{ 'practice.regionalAnalysisDescription' | translate }}</p>
 
         <div class="regional-analysis-fields">
           <label>
-            Start (seconds)
+            {{ 'practice.startSeconds' | translate }}
             <input type="number" step="0.01" [value]="regionalAnalysisStartInput()" (input)="setRegionalStart($event)" />
           </label>
           <label>
-            End (seconds)
+            {{ 'practice.endSeconds' | translate }}
             <input type="number" step="0.01" [value]="regionalAnalysisEndInput()" (input)="setRegionalEnd($event)" />
           </label>
         </div>
 
         @if (isRegionalAnalysisAnalyzing()) {
-          <div class="regional-analysis-progress">Analyzing the selected region...</div>
+          <div class="regional-analysis-progress">{{ 'practice.regionalAnalyzing' | translate }}</div>
         }
 
         <div class="section-dialog-actions regional-analysis-actions">
           @if (isRegionalAnalysisAnalyzing()) {
-            <button class="danger" (click)="cancelRegionalAnalysis()">Cancel</button>
+            <button class="danger" (click)="cancelRegionalAnalysis()">{{ 'practice.cancel' | translate }}</button>
           } @else {
-            <button (click)="runRegionalAnalysis('beats')">Re-analyze beats</button>
-            <button (click)="runRegionalAnalysis('chords')">Re-analyze chords</button>
-            <button (click)="runRegionalAnalysis('both')">Re-analyze beats + chords</button>
-            <button (click)="closeRegionalAnalysisDialog()">Close</button>
+            <button (click)="runRegionalAnalysis('beats')">{{ 'practice.reanalyzeBeats' | translate }}</button>
+            <button (click)="runRegionalAnalysis('chords')">{{ 'practice.reanalyzeChords' | translate }}</button>
+            <button (click)="runRegionalAnalysis('both')">{{ 'practice.reanalyzeBoth' | translate }}</button>
+            <button (click)="closeRegionalAnalysisDialog()">{{ 'common.close' | translate }}</button>
           }
         </div>
       </div>
@@ -554,13 +575,13 @@
   @if (midiEventDialog(); as dialog) {
     <div class="modal-backdrop" (pointerdown)="closeMidiDialogFromBackdrop($event)">
       <div class="section-create-dialog panel midi-event-dialog" (click)="$event.stopPropagation()">
-        <h3>{{ dialog.eventId ? 'Edit MIDI event' : 'Add MIDI event' }}</h3>
+        <h3>{{ (dialog.eventId ? 'practice.midiEventEditTitle' : 'practice.midiEventAddTitle') | translate }}</h3>
 
-        <p>The event will be anchored to the selected chord.</p>
+        <p>{{ 'practice.midiEventAnchorDescription' | translate }}</p>
 
         <div class="midi-paste-box">
           <label>
-            Paste MIDI event
+            {{ 'practice.pasteMidiEvent' | translate }}
 
             <textarea
               rows="3"
@@ -570,26 +591,26 @@
             ></textarea>
           </label>
 
-          <button type="button" (click)="applyPastedMidiEvent()">Apply pasted event</button>
+          <button type="button" (click)="applyPastedMidiEvent()">{{ 'practice.applyPastedMidi' | translate }}</button>
 
           @if (midiPasteError()) {
-            <small class="error">{{ midiPasteError() }}</small>
+            <small class="error">{{ midiPasteError() | translate }}</small>
           }
         </div>
 
         <label>
-          Type
+          {{ 'practice.type' | translate }}
           <select [ngModel]="midiEventKindInput()" (ngModelChange)="midiEventKindInput.set($event)">
-            <option value="program-change">Program Change</option>
-            <option value="control-change">Control Change</option>
-            <option value="raw">Raw MIDI</option>
+            <option value="program-change">{{ 'midi.programChange' | translate }}</option>
+            <option value="control-change">{{ 'midi.controlChange' | translate }}</option>
+            <option value="raw">{{ 'practice.rawMidi' | translate }}</option>
           </select>
         </label>
 
         <label>
-          Device
+          {{ 'practice.device' | translate }}
           <select [ngModel]="midiEventDeviceInput()" (ngModelChange)="midiEventDeviceInput.set($event)">
-            <option value="">Current selected MIDI device</option>
+            <option value="">{{ 'practice.currentMidiDevice' | translate }}</option>
 
             @for (device of midiOutputs(); track device) {
               <option [value]="device">{{ device }}</option>
@@ -598,46 +619,46 @@
         </label>
 
         <label>
-          Channel
+          {{ 'midi.channel' | translate }}
           <input type="number" min="1" max="16" [ngModel]="midiEventChannelInput()" (ngModelChange)="midiEventChannelInput.set($event)" />
         </label>
 
         @if (midiEventKindInput() === 'program-change') {
           <label>
-            Program
+            {{ 'midi.program' | translate }}
             <input type="number" min="0" max="127" [ngModel]="midiEventData1Input()" (ngModelChange)="midiEventData1Input.set($event)" />
           </label>
         }
 
         @if (midiEventKindInput() === 'control-change') {
           <label>
-            Controller
+            {{ 'practice.controller' | translate }}
             <input type="number" min="0" max="127" [ngModel]="midiEventData1Input()" (ngModelChange)="midiEventData1Input.set($event)" />
           </label>
 
           <label>
-            Value
+            {{ 'midi.value' | translate }}
             <input type="number" min="0" max="127" [ngModel]="midiEventData2Input()" (ngModelChange)="midiEventData2Input.set($event)" />
           </label>
         }
 
         @if (midiEventKindInput() === 'raw') {
           <label>
-            Raw bytes
+            {{ 'practice.rawBytes' | translate }}
             <input type="text" [value]="formatMidiBytes(midiEventRawBytesInput())" readonly />
           </label>
         }
 
         <label>
-          Offset (ms)
+          {{ 'practice.offsetMs' | translate }}
           <input type="number" [ngModel]="midiEventOffsetInput()" (ngModelChange)="midiEventOffsetInput.set($event)" />
         </label>
 
         <label>
-          Label
+          {{ 'practice.label' | translate }}
           <input
             type="text"
-            placeholder="e.g. Solo patch"
+            [placeholder]="'practice.midiLabelPlaceholder' | translate"
             [ngModel]="midiEventLabelInput()"
             (ngModelChange)="midiEventLabelInput.set($event)"
             (keydown.enter)="saveMidiEventDialog()"
@@ -646,9 +667,9 @@
         </label>
 
         <div class="section-dialog-actions">
-          <button (click)="cancelMidiEventDialog()">Cancel</button>
+          <button (click)="cancelMidiEventDialog()">{{ 'practice.cancel' | translate }}</button>
           <button class="primary" (click)="saveMidiEventDialog()">
-            {{ dialog.eventId ? 'Save changes' : 'Add MIDI event' }}
+            {{ (dialog.eventId ? 'common.saveChanges' : 'practice.addMidiEvent') | translate }}
           </button>
         </div>
       </div>
@@ -658,12 +679,12 @@
   @if (sectionCreateDialog(); as dialog) {
     <div class="modal-backdrop" (click)="cancelSectionCreation()">
       <div class="section-create-dialog panel" (click)="$event.stopPropagation()">
-        <h3>New section</h3>
+        <h3>{{ 'practice.newSection' | translate }}</h3>
 
-        <p>Starts at {{ formatTime(dialog.startSeconds) }}</p>
+        <p>{{ 'practice.sectionStartsAt' | translate: { time: formatTime(dialog.startSeconds) } }}</p>
 
         <label>
-          Name
+          {{ 'practice.name' | translate }}
           <input
             type="text"
             [ngModel]="sectionNameInput()"
@@ -675,7 +696,7 @@
         </label>
 
         <div class="section-color-field">
-          <label>Color</label>
+          <label>{{ 'practice.sectionColor' | translate }}</label>
 
           <div class="section-color-palette">
             @for (color of sectionColors; track color) {
@@ -685,15 +706,15 @@
                 [class.selected]="sectionColorInput() === color"
                 [style.background]="color"
                 (click)="sectionColorInput.set(color)"
-                [attr.aria-label]="'Select color ' + color"
+                [attr.aria-label]="'practice.selectColor' | translate: { color: color }"
               ></button>
             }
           </div>
         </div>
 
         <div class="section-dialog-actions">
-          <button (click)="cancelSectionCreation()">Cancel</button>
-          <button class="primary" (click)="confirmSectionCreation()">Start section</button>
+          <button (click)="cancelSectionCreation()">{{ 'practice.cancel' | translate }}</button>
+          <button class="primary" (click)="confirmSectionCreation()">{{ 'practice.startSection' | translate }}</button>
         </div>
       </div>
     </div>
@@ -702,15 +723,15 @@
   @if (sectionEditDialog()) {
     <div class="modal-backdrop">
       <div class="section-create-dialog panel" (click)="$event.stopPropagation()">
-        <h3>Edit section</h3>
+        <h3>{{ 'practice.editSectionTitle' | translate }}</h3>
 
         <label>
-          Name
+          {{ 'practice.name' | translate }}
           <input type="text" [ngModel]="sectionNameInput()" (ngModelChange)="sectionNameInput.set($event)" (keydown.enter)="saveSectionEdit()" (keydown.escape)="cancelSectionEdit()" autofocus />
         </label>
 
         <div class="section-color-field">
-          <label>Color</label>
+          <label>{{ 'practice.sectionColor' | translate }}</label>
 
           <div class="section-color-palette">
             @for (color of sectionColors; track color) {
@@ -720,15 +741,15 @@
                 [class.selected]="sectionColorInput() === color"
                 [style.background]="color"
                 (click)="sectionColorInput.set(color)"
-                [attr.aria-label]="'Select color ' + color"
+                [attr.aria-label]="'practice.selectColor' | translate: { color: color }"
               ></button>
             }
           </div>
         </div>
 
         <div class="section-dialog-actions">
-          <button (click)="cancelSectionEdit()">Cancel</button>
-          <button class="primary" (click)="saveSectionEdit()">Save changes</button>
+          <button (click)="cancelSectionEdit()">{{ 'practice.cancel' | translate }}</button>
+          <button class="primary" (click)="saveSectionEdit()">{{ 'common.saveChanges' | translate }}</button>
         </div>
       </div>
     </div>
@@ -737,7 +758,7 @@
   @if (tuningChoicePrompt(); as choice) {
     <div class="tuning-choice-backdrop">
       <div class="tuning-choice-dialog">
-        <div class="tuning-choice-title">Analysis needs your input</div>
+        <div class="tuning-choice-title">{{ 'practice.tuning.analysisNeedsInput' | translate }}</div>
 
         <div class="tuning-choice-song">{{ choice.fileName }}</div>
 
@@ -746,15 +767,15 @@
 
           <span>
             {{ choice.tuningCents >= 0 ? '+' : '' }}{{ choice.tuningCents.toFixed(1) }}
-            cents from A=440
+            {{ 'practice.centsFromA440' | translate }}
           </span>
         </div>
 
-        <p>Automatic analysis is paused for this song. Keep the recording at its detected tuning, or correct playback to A=440.</p>
+        <p>{{ 'practice.tuning.pausedExplanation' | translate }}</p>
 
         <div class="tuning-choice-actions">
-          <button (click)="keepOriginalTuning()">Keep original</button>
-          <button class="primary" (click)="tuneTo440()">Tune to 440</button>
+          <button (click)="keepOriginalTuning()">{{ 'practice.tuning.keepOriginal' | translate }}</button>
+          <button class="primary" (click)="tuneTo440()">{{ 'practice.tuning.tuneTo440' | translate }}</button>
         </div>
       </div>
     </div>

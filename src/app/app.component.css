@@ -122,6 +122,7 @@ main {
   width: max-content;
   height: 100%;
   will-change: transform;
+  transition: transform 80ms linear;
 }
 
 .chord {
@@ -605,7 +606,15 @@ footer {
 }
 
 main.live-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   overflow-y: hidden;
+}
+
+main.live-main > app-live-page {
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .shortcut-help-backdrop {
